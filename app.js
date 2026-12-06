@@ -39,9 +39,11 @@ const plural = (n, a, b, c) => { const n10 = n % 10, n100 = n % 100; return n10 
 /* ---------- мини-markdown ---------- */
 function inline(s) {
   s = esc(s);
+  s = s.replace(/\\\*/g, '\u0001');   // «\*» в тексте — буквальная звёздочка (например, «25 мг\*1 раз»), а не начало курсива
   s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
   s = s.replace(/\*\*([^*]+?)\*\*/g, '<b>$1</b>');
   s = s.replace(/(^|[^*\w])\*([^*\n]+?)\*(?!\*)/g, '$1<i>$2</i>');
+  s = s.replace(/\u0001/g, '*');
   s = s.replace(/\[([^\]]+)\]\((#[^)]*)\)/g, '$1');
   return s;
 }
@@ -419,7 +421,7 @@ function viewSearch(v, initial) {
     history.replaceState(null, '', '#/q' + (qv ? '?q=' + encodeURIComponent(qv) : '') + (p.get('sec') && !qv ? '?sec=' + p.get('sec') : ''));
     const out = $('#sres');
     if (!qv) {
-      out.innerHTML = `<section class="card"><h3>Подсказки</h3><p class="muted">Ищет по всем 177 документам, сводке и вашим записям. Понимает падежи и окончания («гемоглобина» = «гемоглобин»), сокращения (ОАК, ЭКГ, УЗИ, ТТГ…), опечатки, английскую раскладку («ghbdbdrb» → «прививки»), даты («июль 2024», «05.2026»). Точная фраза — в кавычках.</p>
+      out.innerHTML = `<section class="card"><h3>Подсказки</h3><p class="muted">Ищет по всем ${S.data.docs.length} документам, сводке и вашим записям. Понимает падежи и окончания («гемоглобина» = «гемоглобин»), сокращения (ОАК, ЭКГ, УЗИ, ТТГ…), опечатки, английскую раскладку («ghbdbdrb» → «прививки»), даты («июль 2024», «05.2026»). Точная фраза — в кавычках.</p>
         <div class="chips">${(S.data.searchdict.examples || []).map(x => `<button class="chip ex">${esc(x)}</button>`).join('')}</div></section>`;
       out.querySelectorAll('.ex').forEach(b => b.onclick = () => { inp.value = b.textContent; run(); });
       return;
@@ -631,7 +633,7 @@ function viewDoctor(v) {
   <article class="card dr">
     <h2>${esc(c.name)}</h2><p class="big">Дата рождения: <b>${fmtDate(c.birth)}</b> · возраст <b>${ageAt(td)}</b> · пол ${esc(c.sex)}</p>
     <p>Группа крови: <b>${esc(c.blood)}</b></p>
-    <p class="muted small">Документы получены в России до переезда в Финляндию (08.2022 – 11.2026). Ниже — факты из документов.</p>
+    <p class="muted small">Документы получены в России до переезда в Финляндию (08.2022 – 12.2026). Ниже — факты из документов.</p>
     <h3>Диагнозы</h3><ul>${kf.headline.map(h => `<li>${esc(h.text)}</li>`).join('')}</ul>
     <h3>Аллергия</h3><p>${esc(kf.allergy)}</p>
     <h3>Лекарства</h3><p>${esc(kf.meds_now)}</p>${meds.length ? `<ul>${meds.map(n => `<li><b>${esc(n.title)}</b>${n.text ? ' — ' + esc(n.text) : ''} <span class="muted">(с ${fmtDate(n.date)})</span></li>`).join('')}</ul>` : ''}
@@ -641,7 +643,7 @@ function viewDoctor(v) {
     ${S.data.vacc ? `<h3>Прививки</h3>${vaccTable(true)}<p class="muted small">${esc(S.data.vacc.gaps[0])}</p>` : ''}
     ${dn.length ? `<h3>Записи родителей</h3>${dn.map(n => `<div class="drnote"><b>${fmtDate(n.date)} — ${esc(n.title || NOTE_TYPES[n.type].name)}</b>${n.height || n.weight ? `<p>${n.height ? 'Рост ' + esc(n.height) + ' см ' : ''}${n.weight ? 'Вес ' + esc(n.weight) + ' кг' : ''}</p>` : ''}${n.text ? md(n.text) : ''}</div>`).join('')}` : ''}
     ${qs.length ? `<h3>Наши вопросы</h3><ol>${qs.map(n => `<li>${esc(n.title)}${n.text ? '<br><span class="muted">' + esc(n.text) + '</span>' : ''}</li>`).join('')}</ol>` : ''}
-    <p class="muted small">Полные тексты всех 177 документов — в разделах медкарты и через поиск.</p>
+    <p class="muted small">Полные тексты всех ${S.data.docs.length} документов — в разделах медкарты и через поиск.</p>
   </article>`;
   $('#fsp').onclick = () => { S.fontScale = Math.min(1.6, S.fontScale + 0.1); applyFont(); MC.db.put('kv', 'fontScale', S.fontScale); };
   $('#fsm').onclick = () => { S.fontScale = Math.max(0.8, S.fontScale - 0.1); applyFont(); MC.db.put('kv', 'fontScale', S.fontScale); };
